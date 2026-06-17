@@ -1,0 +1,23 @@
+resources:
+  apps:
+    sands_app:
+      name: ${var.app_name}
+      description: "Chat UI for the sands-agent sales/pricing analytics agent (Next.js)"
+      # Relative to this resource file (resources/), so `..` is the bundle root
+      # (sands-app/) — the Next.js app source Databricks Apps builds in the cloud.
+      source_code_path: ..
+      # OBO scopes: the end-user token Databricks Apps forwards to this UI is
+      # scoped to these. They must cover everything sands-agent does downstream
+      # (Unity AI Gateway for the LLM, Genie for data) so the forwarded token
+      # still works when sands-agent runs on-behalf-of-user.
+      user_api_scopes:
+        - ai-gateway
+        - dashboards.genie
+        - serving.serving-endpoints
+      # Runtime config inline (so API_PROXY can read the agent_endpoint variable —
+      # a static source-tree app.yaml cannot). This replaces app.yaml.
+      config:
+        command: ["npm", "run", "start"]
+        env:
+          - name: API_PROXY
+            value: ${var.agent_endpoint}

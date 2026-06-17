@@ -1,0 +1,64 @@
+resources:
+  apps:
+    sands_app:
+      name: ${var.app_name}
+      description: "Sales/pricing analytics agent — LangGraph + ChatOpenAI (Unity AI Gateway) + Genie, served by MLflow Agent Server"
+      source_code_path: ..
+      user_api_scopes:
+        - ai-gateway
+        - dashboards.genie
+        - serving.serving-endpoints
+      # Attaching the MLflow experiment as an app resource is the canonical
+      # Databricks pattern: at deploy time the platform grants the app's
+      # service principal CAN_EDIT on this specific experiment (the permission
+      # required to log runs/traces) and exposes its id via an env var the
+      # `value_from` field below reads. No manual GRANT, no /Shared/ requirement.
+      resources:
+        - name: experiment
+          description: "MLflow experiment the agent server logs traces to."
+          experiment:
+            experiment_id: ${resources.experiments.sands_experiment.id}
+            permission: CAN_EDIT
+        - name: sql_warehouse
+          description: "SQL warehouse MLflow uses to create + write the UC OTel trace tables."
+          sql_warehouse:
+            id: ${var.tracing_sql_warehouse_id}
+            permission: CAN_USE
+      # Runtime command + env defined inline. Replaces the source-tree app.yaml.
+      # Bundle variables drive every tunable value so a redeploy can retarget
+      # the Genie space, model endpoint, or trace location without touching code.
+      config:
+        # Deps are pip-installed from the full pinned requirements.txt during
+        # the Apps BUILD phase (cached across restarts — so a restart doesn't
+        # re-download), then this command runs the module with the build venv's
+        # python. requirements.txt is generated from pyproject.toml + uv.lock
+        # via `uv export` (see README "Update dependencies").
+        command:
+          - python
+          - -m
+          - sands.start_server
+        env:
+          - name: MLFLOW_TRACKING_URI
+            value: ${var.mlflow_tracking_uri}
+          # Injected from the attached `experiment` resource above. The app
+          # sets the active experiment by id (mlflow.set_experiment) — no path
+          # lookup, and the id is stable across experiment renames.
+          - name: MLFLOW_EXPERIMENT_ID
+            value_from: experiment
+          - name: TRACE_CATALOG
+            value: ${var.trace_catalog}
+          - name: TRACE_SCHEMA
+            value: ${var.trace_schema}
+          - name: TRACE_TABLE_PREFIX
+            value: ${var.trace_table_prefix}
+          # Required for UC-backed tracing: MLflow uses this warehouse to create
+          # + write the OTel trace tables (SQL path), avoiding the OTLP export.
+          # Must be the BARE warehouse id (value_from a sql_warehouse resource
+          # injects the HTTP path, which MLflow rejects). CAN_USE comes from the
+          # sql_warehouse resource attached above.
+          - name: MLFLOW_TRACING_SQL_WAREHOUSE_ID
+            value: ${var.tracing_sql_warehouse_id}
+          - name: GENIE_SPACE_ID
+            value: ${var.genie_space_id}
+          - name: MODEL_ENDPOINT
+            value: ${var.model_endpoint}

@@ -1,0 +1,51 @@
+bundle:
+  name: sands
+  engine: direct
+
+include:
+  - resources/*.yml
+
+variables:
+  app_name:
+    description: "Name of the deployed Databricks App (the bundle resource key stays `sands_app`; this is just the displayed/addressable app name)."
+    default: "sands-agent"
+  genie_space_id:
+    description: "Genie space the agent queries for data."
+    default: "01f153992389158da23cbf54fd8eb89d"
+  model_endpoint:
+    description: "Databricks Model Serving endpoint name (reached via Unity AI Gateway)."
+    default: "databricks-claude-sonnet-4-6"
+  trace_catalog:
+    description: "UC catalog hosting the MLflow trace schema."
+    default: "retail_consumer_goods"
+  trace_schema:
+    description: "UC schema where MLflow OTel trace tables are auto-created."
+    default: "sands_traces"
+  trace_table_prefix:
+    description: "Prefix for the MLflow OTel trace tables (<prefix>_otel_spans, etc.). If unset, MLflow defaults to the experiment id, which produces noisy numeric table names."
+    default: "sands_${bundle.target}"
+  experiment_path:
+    description: "MLflow experiment path (absolute workspace path). Defaults to the deploying user's home directory following the canonical DABs example. The App SP gets CAN_EDIT via the experiment resource attached to the app (see resources/app.yml), so this path does not need to be under /Shared/ or SP-owned."
+    default: "/Users/${workspace.current_user.userName}/${bundle.name}-${bundle.target}"
+  mlflow_tracking_uri:
+    description: "MLflow tracking URI. 'databricks' targets the workspace MLflow."
+    default: "databricks"
+  tracing_sql_warehouse_id:
+    description: "SQL warehouse id MLflow uses to create + write the UC OTel trace tables. Required for UC-backed tracing (writing AND reading). The App SP gets CAN_USE via the sql_warehouse resource attached to the app."
+    default: "d58e5fb998498840"
+
+sync:
+  exclude:
+    - .venv/
+    - __pycache__/
+    - "*.pyc"
+
+targets:
+  dev:
+    default: true
+    # `mode: development` is deliberately omitted — see resources/app.yml.
+    # In a multi-user setup, switch to dev mode and replace literal vars with
+    # per-user values.
+    #
+    # No `workspace.profile` set: pass `--profile <name>` on every CLI call,
+    # or set the env var `DATABRICKS_CONFIG_PROFILE` once per shell.

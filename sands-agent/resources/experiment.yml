@@ -1,0 +1,13 @@
+resources:
+  experiments:
+    # NOTE: A UC trace location can only be linked to an experiment that has
+    # *never* contained traces. If this experiment ever logs a trace before the
+    # UC link succeeds (e.g. a boot where TRACE_CATALOG was unset), delete it so
+    # DABs recreates it pristine on the next deploy.
+    sands_experiment:
+      name: ${var.experiment_path}
+      tags:
+        - key: project
+          value: sands
+        - key: target
+          value: ${bundle.target}

@@ -1,0 +1,36 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+.turbo/
+*.tsbuildinfo
+
+# Databricks bundle state
+.databricks/
+
+# Environment / secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.csr
+cookies.txt
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Test output
+test-results/
+playwright-report/
+coverage/

@@ -1,0 +1,20 @@
+resources:
+  schemas:
+    sands_traces:
+      catalog_name: ${var.trace_catalog}
+      name: ${var.trace_schema}
+      comment: "MLflow traces from the sands agent (OTel-format tables auto-created on first write)."
+      # Grant the App's own service principal (not the broad "Service Principals"
+      # group — the Apps-created SP is not a member of it) the privileges MLflow
+      # needs to create + write the OTel trace tables in this schema. DABs
+      # resolves the substitution to the app SP's client id and applies this
+      # authoritatively on every deploy, so it survives app-SP rotation.
+      # USE CATALOG on the parent catalog is granted separately (catalog-scoped,
+      # and the catalog is not owned by this bundle) — see README prerequisites.
+      grants:
+        - principal: ${resources.apps.sands_app.service_principal_client_id}
+          privileges:
+            - USE_SCHEMA
+            - CREATE_TABLE
+            - MODIFY
+            - SELECT

@@ -1,0 +1,47 @@
+bundle:
+  name: sands-app
+  engine: direct
+
+# sands-app is the chat UI for the sands-agent analytics agent. It is a separate
+# Databricks App (and a separate DABs bundle) from sands-agent: deploy sands-agent
+# first, then point this app at its /responses streaming endpoint.
+#
+# This app holds NO model logic. It forwards each user's request — and their
+# on-behalf-of-user (OBO) token — to sands-agent, which runs the LLM + Genie as
+# that user. The app resource is defined in resources/app.yml. See README.md.
+
+include:
+  - resources/*.yml
+
+variables:
+  app_name:
+    description: "Name of the deployed Databricks App (the bundle resource key stays `sands_app`; this is just the displayed/addressable app name)."
+    default: "sands-app"
+  # The sands-agent endpoint this UI proxies every chat to: the sands-agent
+  # *App's* /responses URL (sands-agent is a Databricks App, not a Model Serving
+  # endpoint). Override per-deploy:
+  #   databricks bundle deploy --var="agent_endpoint=https://<your-agent>/responses"
+  # Get the URL: databricks apps get sands-agent --output json | jq -r .url  (then add /responses)
+  agent_endpoint:
+    description: "sands-agent App /responses streaming endpoint URL"
+    # Placeholder — set your own at deploy time:
+    #   databricks bundle deploy --var="agent_endpoint=$(databricks apps get sands-agent -o json | jq -r .url)/responses"
+    default: "https://your-sands-agent-app.cloud.databricksapps.com/responses"
+
+# Trim the upload: Databricks Apps installs deps (npm install) and rebuilds the
+# app (npm run build) in-cloud, so build output and dev-only files don't need to
+# ship. Everything the in-cloud build needs (client/, server/, packages/ source,
+# package.json) is kept. node_modules + dist/ are excluded via .gitignore.
+sync:
+  exclude:
+    - tests
+    - playwright.config.ts
+    - CLAUDE.md
+    - biome.jsonc
+    - knip.json
+    - manifest.yaml
+
+targets:
+  dev:
+    mode: development
+    default: true
